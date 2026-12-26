@@ -38,7 +38,7 @@
     same_job: 'เลือกงานเดิม ไม่ต้องย้าย', no_title: 'ใส่ชื่องานก่อน', already_merged: 'งานนี้ถูกรวมกับงานอื่นไปแล้ว', not_merged: 'งานนี้ไม่ได้ถูกรวมอยู่',
     cancelled: 'งานที่ยกเลิกแล้วรวมไม่ได้', split_all: 'ต้องเหลือข้อความไว้อย่างน้อย 1 ข้อความ',
     use_quote_result: 'ใบเสนอราคา: ปิดด้วยปุ่ม ลูกค้าตกลง / ไม่เอา', no_contact: 'ใส่ชื่อลูกค้าหรือเบอร์', bad_result: 'เลือกผลไม่ถูกต้อง',
-    need_fix_note: 'ปิดงานต้องใส่สรุปการแก้ไข (อย่างน้อย 10 ตัวอักษร)', server_error: 'เกิดข้อผิดพลาดที่ระบบ (บันทึกในชีต Errors แล้ว)'
+    need_fix_note: 'ปิดงานต้องใส่สรุปการแก้ไข (อย่างน้อย 10 ตัวอักษร)', parts_closed: 'ปิดรับรายการถอดอะไหล่แล้ว — รายการเดิมกดได้แค่ ใส่คืนแล้ว / ยกเลิก', server_error: 'เกิดข้อผิดพลาดที่ระบบ (บันทึกในชีต Errors แล้ว)'
   };
 
   const READ_ACTIONS = ['me', 'board', 'job', 'thumb', 'review'];
@@ -345,6 +345,7 @@
     if (r.admin) h += box('🤖 AI อ่านแชท <span class="pill">ผู้บริหาร</span>', '<p>' + a.blocks + ' ก้อน · งานใหม่ ' + a.newJob + ' · อัปเดต ' + a.update + ' · ไม่เกี่ยว ' + a.notJob + ' · ไม่แน่ใจ ' + a.unsure + '</p>' +
       (a.judged ? '<p>คนตรวจแล้ว ' + a.judged + ' ข้อ · <b>ตรง ' + a.agree + '/' + acc + (acc ? ' (' + Math.round(a.agree * 100 / acc) + '%)' : '') + '</b> · พลาดงานใหม่ ' + a.missed +
         ' · เปิดเกิน ' + a.extra + '</p>' : '<p class="muted small">ยังไม่มีข้อที่คนตรวจ</p>') +
+      (a.auto ? '<p>🤖 AI ตัดสินเอง (มั่นใจพอ) ' + a.auto + ' ข้อ <span class="muted small">· ไม่นับในตัวเลขตรง · ดูในไทม์ไลน์งานชื่อ "AI อัตโนมัติ"</span></p>' : '') +
       '<p class="muted small">ค่า AI วันนี้ ' + baht(a.usd) + ' · ทั้งเดือนถึงวันนี้ ' + baht(a.usdMonth) + '</p>');
     h += box('💬 แชทกลุ่มหลัก', r.chat.total ? '<p>' + esc(r.chat.byType.join(' · ')) + '</p><p class="muted small">พิมพ์มากสุด: ' + esc(r.chat.top.join(' · ')) + '</p>' : '<p class="muted small">ไม่มีข้อความ</p>');
     h += box('📂 งานที่ต้องตาม (ณ ตอนนี้ · เปิดอยู่ ' + n.open + ' งาน)',
@@ -682,7 +683,7 @@
     html += data.quote ? quoteBoxHtml(data) : statusBoxHtml(j, idx, off);
     html += infoHtml(data) + (data.quote ? '' : repairHtml(data));
     html += '<div class="actions"><button class="btn" id="follow">⏰ ตั้งวันตาม</button>' +
-      (data.quote ? '' : '<a class="btn" href="#part-new/' + noDigits(j.no) + '">🔧 ถอดอะไหล่ให้งานนี้</a>') +
+      (data.quote || state.partsClosed ? '' : '<a class="btn" href="#part-new/' + noDigits(j.no) + '">🔧 ถอดอะไหล่ให้งานนี้</a>') +
       '<button class="btn" id="share">📤 แชร์</button><button class="btn" id="more">⋯ เพิ่มเติม</button></div>';
     html += '<div class="note-box"><textarea id="note" placeholder="บันทึกโน้ตลงไทม์ไลน์ เช่น โทรแล้วลูกค้าไม่รับ"></textarea>' +
       '<button class="btn primary" id="save-note">บันทึก</button></div>';
@@ -1808,7 +1809,7 @@
       '<button class="btn' + (it.action === 'งานใหม่' && !dup ? ' primary' : '') + '" data-act="new" data-i="' + i + '">＋ งานใหม่</button>' +
       '<button class="btn' + (it.action === 'อัปเดตงานเดิม' ? ' primary' : '') + '" data-act="attach" data-i="' + i + '">📎 แนบงานเดิม</button>' +
       '<button class="btn" data-act="notjob" data-i="' + i + '">ไม่เกี่ยว</button>' +
-      '<button class="btn" data-act="part" data-i="' + i + '">🔧 ถอดอะไหล่</button>' +
+      (state.partsClosed ? '' : '<button class="btn" data-act="part" data-i="' + i + '">🔧 ถอดอะไหล่</button>') +
       (it.quote ? '' : '<button class="btn" data-act="quote" data-i="' + i + '">📄 ใบเสนอราคา</button>') +
       (it.n > 1 ? '<button class="btn" data-act="split" data-i="' + i + '">✂️ แยกข้อความ (' + it.n + ')</button>' : '') + '</div></div>';
   }
@@ -1845,14 +1846,14 @@
       '<button class="btn" id="bk-attach">📎 แนบเข้างาน…</button>' +
       '<button class="btn" id="bk-notjob">ไม่เกี่ยว</button>' +
       '<button class="btn" id="bk-quote">📄 รวมเป็นใบเสนอราคา 1 ใบ</button>' +
-      '<button class="btn" id="bk-part">🔧 เปิดเป็นถอดอะไหล่</button></div>';
+      (state.partsClosed ? '' : '<button class="btn" id="bk-part">🔧 เปิดเป็นถอดอะไหล่</button>') + '</div>';
     bar.querySelector('#bk-clear').onclick = () => { state.selected.clear(); if (state.reviewMode === 'chat') drawChat(); else drawReview(); };
     bar.querySelector('#bk-accept').onclick = e => { busy(e.target); decideMany({ decision: 'accept' }); };
     bar.querySelector('#bk-notjob').onclick = e => { busy(e.target); decideMany({ decision: 'notjob' }); };
     const statuses = (state.reviewMode === 'chat' ? state.chat : state.review).statuses;
     bar.querySelector('#bk-new').onclick = () => newSheet(items, statuses);
     bar.querySelector('#bk-attach').onclick = () => attachSheet(items, statuses);
-    bar.querySelector('#bk-part').onclick = () => partFromReview(items);
+    const bkPart = bar.querySelector('#bk-part'); if (bkPart) bkPart.onclick = () => partFromReview(items);
     bar.querySelector('#bk-quote').onclick = () => quoteFromReview(items);
   }
 
@@ -2784,7 +2785,7 @@
     const match = p => !q || [p.no, p.part, p.donorProduct, p.donorSerial, p.job, p.customer, p.by].join(' ').toLowerCase().includes(q);
     const seg = (k, l) => '<button class="seg' + (state.partsView === k ? ' on' : '') + '" data-pv="' + k + '">' + l + '</button>';
     let html = '<div class="review-head"><div class="segs">' + seg('open', 'ยังไม่ใส่คืน (' + d.open.length + ')') + seg('closed', 'ปิดแล้ว') + '</div>' +
-      '<a class="btn primary" href="#part-new">＋ บันทึกถอดอะไหล่</a></div>' +
+      (state.partsClosed ? '<span class="muted small">🔒 ปิดรับรายการใหม่แล้ว</span>' : '<a class="btn primary" href="#part-new">＋ บันทึกถอดอะไหล่</a>') + '</div>' +
       '<input class="search" id="pq" type="search" placeholder="ค้นชื่ออะไหล่ รุ่น SN เลขงาน ลูกค้า" value="' + esc(state.partsQ || '') + '">';
     const head = html;
     html = '';
@@ -2841,12 +2842,14 @@
       esc(partName(x)) + ' <span class="pill ' + (x.status === 'รออะไหล่' || x.status === 'อะไหล่มาแล้ว' ? PART_LEVEL[x.level][2] : '') + '">' + esc(x.status) + '</span></div>').join('') + '</div>';
     if (data.files.length) html += '<div class="files">' + data.files.map(f => '<div class="file" data-pkey="' + esc(f.key) + '" data-url="' + esc(f.url) + '">' +
       (f.url ? '<img src="' + esc(f.url) + '" alt="">' : '<div class="vid small">📦 NAS<br>แตะดึง</div>') + '</div>').join('') + '</div>';
-    html += '<div class="actions"><button class="btn" id="p-more">➕ ถอดเพิ่มจากเครื่องนี้</button><button class="btn" id="p-edit">✏️ แก้ไขรายละเอียด</button>' +
+    const pc = state.partsClosed;   // ปิดรับถอดอะไหล่ (26 ธ.ค. 2569): เหลือแค่ปิดรายการ ใส่คืนแล้ว / ยกเลิก
+    if (pc) html += '<p class="muted small">🔒 ปิดรับรายการถอดอะไหล่แล้ว — รายการนี้กดได้แค่ ใส่คืนแล้ว / ยกเลิก</p>';
+    html += '<div class="actions">' + (pc ? '' : '<button class="btn" id="p-more">➕ ถอดเพิ่มจากเครื่องนี้</button><button class="btn" id="p-edit">✏️ แก้ไขรายละเอียด</button>') +
       (open ? '<button class="btn" id="p-reprint">🖨️ พิมพ์ป้ายซ้ำ</button>' : '') +
-      (p.status === 'รออะไหล่' ? '<button class="btn primary" data-to="arrived">📦 อะไหล่มาแล้ว</button>' : '') +
-      (open ? '<button class="btn' + (p.status === 'อะไหล่มาแล้ว' ? ' primary' : '') + '" data-to="done">✅ ใส่คืนแล้ว</button><button class="btn danger" data-to="cancel">ยกเลิกรายการ</button>'
-        : '<button class="btn" data-to="reopen">↩︎ เปิดใหม่</button>') + '</div>';
-    html += '<div class="note-box"><textarea id="note" placeholder="บันทึกโน้ต เช่น สั่งอะไหล่แล้ว PO 123 คาดว่ามา 15 พ.ย."></textarea><button class="btn primary" id="save-note">บันทึก</button></div>';
+      (p.status === 'รออะไหล่' && !pc ? '<button class="btn primary" data-to="arrived">📦 อะไหล่มาแล้ว</button>' : '') +
+      (open ? '<button class="btn' + (p.status === 'อะไหล่มาแล้ว' || pc ? ' primary' : '') + '" data-to="done">✅ ใส่คืนแล้ว</button><button class="btn danger" data-to="cancel">ยกเลิกรายการ</button>'
+        : pc ? '' : '<button class="btn" data-to="reopen">↩︎ เปิดใหม่</button>') + '</div>';
+    if (!pc) html += '<div class="note-box"><textarea id="note" placeholder="บันทึกโน้ต เช่น สั่งอะไหล่แล้ว PO 123 คาดว่ามา 15 พ.ย."></textarea><button class="btn primary" id="save-note">บันทึก</button></div>';
     const timeline = data.events.concat(data.msgs || []).sort((a, b) => a.time - b.time);
     html += '<h3>ไทม์ไลน์</h3><ul class="timeline">' + timeline.map(ev => ev.msg ? eventHtml(ev) : '<li class="' + (ev.kind === 'ใส่คืนแล้ว' ? 'k-fix' : ev.kind === 'อะไหล่มาแล้ว' ? 'k-status' : ev.kind === 'ถอด' ? 'k-open' : '') +
       '"><div class="when">' + esc(fmtDateTime(new Date(ev.time).toISOString())) + '</div><div class="what">' + esc(ev.kind) + ' <span class="muted small">โดย ' + esc(ev.by) + '</span></div>' +
@@ -2864,12 +2867,15 @@
       '<div class="actions"><button class="btn primary" id="f-ok">บันทึก</button><button class="btn" data-close>ยกเลิก</button></div>', el => {
       el.querySelector('#f-ok').onclick = e => partAction(e.target, p.id, b.dataset.to, el.querySelector('#f-note').value.trim());
     }));
-    document.getElementById('save-note').onclick = e => {
+    const sn = document.getElementById('save-note');
+    if (sn) sn.onclick = e => {
       const note = document.getElementById('note').value.trim();
       if (note) partAction(e.target, p.id, 'note', note);
     };
-    document.getElementById('p-edit').onclick = () => partEditSheet(p);
-    document.getElementById('p-more').onclick = () => {
+    const pe = document.getElementById('p-edit');
+    if (pe) pe.onclick = () => partEditSheet(p);
+    const pm = document.getElementById('p-more');
+    if (pm) pm.onclick = () => {
       Object.keys(partForm).forEach(k => delete partForm[k]); partForm.files = [];
       partFillFrom(p, true);
       location.hash = '#part-new';
@@ -2957,6 +2963,12 @@
     if (all || empty) Object.assign(partForm, { jobNo: noDigits(p.job || ''), customer: p.customer || '', phone: p.phone || '', province: p.province || '' });
   }
   function renderPartNew(jobNo) {
+    if (state.partsClosed) {
+      setTab('parts');
+      $app.innerHTML = '<div class="center"><h2>🔒 ปิดรับรายการถอดอะไหล่แล้ว</h2><p class="muted">รายการเดิมยังดูได้ และกด ใส่คืนแล้ว / ยกเลิก เพื่อปิดรายการได้</p>' +
+        '<a class="btn primary" href="#parts">ดูรายการเดิม</a></div>';
+      return;
+    }
     setTab('parts');
     claim();
     const v = partForm;
@@ -3395,7 +3407,7 @@
       }
       meP.then(() => { if (uid) pref('staffOk', uid); }, e => { if (e.code === 'not_staff') lockOut(); });
       route();
-      meP.then(m => { setPartsBadge(m.partsBadge || 0); if (m.reviewCount !== undefined) setBadge(m.reviewCount); drawKeyAlerts(m.keyAlerts || []); }).catch(() => {}); // ตัวเลขแท็บถอดอะไหล่ (ของมาแล้ว + รอเกินเดือน) · หลังย้าย: ป้ายคิวตรวจด้วย
+      meP.then(m => { state.partsClosed = !!m.partsClosed; if (state.partsClosed && /^#part(-new|\/)/.test(location.hash)) route(); setPartsBadge(m.partsBadge || 0); if (m.reviewCount !== undefined) setBadge(m.reviewCount); drawKeyAlerts(m.keyAlerts || []); }).catch(() => {}); // ตัวเลขแท็บถอดอะไหล่ (ของมาแล้ว + รอเกินเดือน) · หลังย้าย: ป้ายคิวตรวจด้วย
       if (state.locked) return;
       api('me').then(me => {
         state.me = me;
